@@ -2,7 +2,7 @@
 
 const assert = require( '../../utils/assert.js' );
 const PubMedService = require( '../../../lib/external-apis/PubMedService.js' );
-const { HTTPError } = require( '../../../lib/utils/util.js' );
+const { HTTPError, upstreamResponseRecord } = require( '../../../lib/utils/util.js' );
 
 describe( 'lib/external-apis/PubMedService.js', () => {
 
@@ -19,7 +19,11 @@ describe( 'lib/external-apis/PubMedService.js', () => {
 		return {
 			issueRequest,
 			logger: {
-				log: ( level, msg ) => logged.push( { level, msg } )
+				log: ( level, msg ) => logged.push( { level, msg } ),
+				upstreamResponse: ( level, message, res ) => logged.push( {
+					level,
+					msg: upstreamResponseRecord( message, res )
+				} )
 			}
 		};
 	}
@@ -37,12 +41,14 @@ describe( 'lib/external-apis/PubMedService.js', () => {
 		} );
 		const request = stubRequest( () => Promise.reject( error ) );
 
-		return assert.fails( service.convert( 'PMC3605911', request ), ( message ) => {
-			assert.deepEqual( message, 'PubMed request failed for ids: PMC3605911' );
-			const warning = logged.find( ( entry ) => entry.level === 'warn/pubmed' );
+		return assert.fails( service.convert( 'PMC3605911', request ), ( err ) => {
+			assert.deepEqual( err.message, 'PubMed request failed for ids: PMC3605911' );
+			const warning = logged.find( ( entry ) => entry.level === 'warn' );
 			assert.ok( warning, 'logs a warning' );
-			assert.deepEqual( warning.msg.outgoingReqResult.error, error );
-			assert.ok( warning.msg.outgoingReqResult.uri, 'passes the request URL' );
+			assert.deepEqual( warning.msg.message, 'PubMed request failed for ids: PMC3605911' );
+			assert.deepEqual( warning.msg.error.code, 'http_error' );
+			assert.deepEqual( warning.msg.http.response.status_code, 429 );
+			assert.ok( warning.msg.url.full, 'passes the request URL' );
 		} );
 	} );
 
@@ -52,9 +58,9 @@ describe( 'lib/external-apis/PubMedService.js', () => {
 			body: { status: 'error' }
 		} ) );
 
-		return assert.fails( service.convert( 'PMC3605911', request ), ( message ) => {
-			assert.deepEqual( message, 'Unexpected status from PubMed API: error' );
-			const warnings = logged.filter( ( entry ) => entry.level === 'warn/pubmed' );
+		return assert.fails( service.convert( 'PMC3605911', request ), ( err ) => {
+			assert.deepEqual( err.message, 'Unexpected status from PubMed API: error' );
+			const warnings = logged.filter( ( entry ) => entry.level === 'warn' );
 			assert.deepEqual( warnings.length, 1, 'logs the warning once' );
 		} );
 	} );
@@ -65,8 +71,8 @@ describe( 'lib/external-apis/PubMedService.js', () => {
 			body: { status: 'ok', records: [] }
 		} ) );
 
-		return assert.fails( service.convert( 'PMC3605911', request ), ( message ) => {
-			assert.deepEqual( message, 'No records from PubMed API' );
+		return assert.fails( service.convert( 'PMC3605911', request ), ( err ) => {
+			assert.deepEqual( err.message, 'No records from PubMed API' );
 		} );
 	} );
 
@@ -77,7 +83,7 @@ describe( 'lib/external-apis/PubMedService.js', () => {
 		return service.convert( 'PMC3605911', request ).then( ( result ) => {
 			assert.deepEqual( result, body );
 			assert.deepEqual(
-				logged.filter( ( entry ) => entry.level === 'warn/pubmed' ).length,
+				logged.filter( ( entry ) => entry.level === 'warn' ).length,
 				0,
 				'logs no warning'
 			);

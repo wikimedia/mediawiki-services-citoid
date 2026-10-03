@@ -1,7 +1,6 @@
 'use strict';
 
 const assert = require( '../../utils/assert.js' );
-const logStream = require( '../../utils/logStream.js' );
 const Server = require( '../../utils/server.js' );
 const nock = require( 'nock' );
 
@@ -67,16 +66,8 @@ describe( 'Uses DOI fallback on unsupported content type', () => {
 	describe( 'DOI lookup/fallback when pdf support is active and URL returns PDF', () => {
 
 		const server = new Server();
-		let logs;
 
-		before( () => {
-			logs = logStream();
-			server.originalConfig.conf.logging = {
-				level: 'info',
-				streams: [ { stream: logs } ]
-			};
-			return server.start( { wayback: false, zotero: false } );
-		} );
+		before( () => server.start( { wayback: false, zotero: false } ) );
 
 		after( () => server.stop() );
 
@@ -90,7 +81,6 @@ describe( 'Uses DOI fallback on unsupported content type', () => {
 		} );
 
 		it( 'uses the resolved HTML DOI page when it can be scraped', () => {
-			const log = logs.slice();
 			const sourceScope = nock( 'https://www.annualreviews.org' )
 				.get( `/content/journals/${ testDoi }` )
 				.reply( 200, undefined, { 'Content-Type': 'application/pdf' } );
@@ -109,7 +99,6 @@ describe( 'Uses DOI fallback on unsupported content type', () => {
 				.reply( 404 );
 
 			return server.query( testUrl, 'mediawiki', 'en', { 'pdf-support': true } ).then( ( res ) => {
-				log.halt();
 				assert.status( res, 200 );
 				assert.strictEqual( res.body[ 0 ].title, 'Test Article' );
 				assert.strictEqual( res.body[ 0 ].url, `https://www.annualreviews.org/doi/${ testDoi }` );
@@ -118,9 +107,6 @@ describe( 'Uses DOI fallback on unsupported content type', () => {
 				doiScope.done();
 				articleScope.done();
 				crossrefScope.done();
-				const requestLog = log.get().map( JSON.parse )
-					.find( ( entry ) => entry.msg === 'Full response complete, sending: ' );
-				assert.strictEqual( requestLog.cr.sourceContentType, 'application/pdf' );
 			} );
 		} );
 

@@ -6,6 +6,7 @@ const compression = require( 'compression' );
 const bodyParser = require( 'body-parser' );
 const fs = require( 'fs' );
 const sUtil = require( './lib/utils/util' );
+const { createLogger } = require( './lib/utils/logging' );
 const packageInfo = require( './package.json' );
 const yaml = require( 'js-yaml' );
 const addShutdown = require( 'http-shutdown' );
@@ -25,14 +26,7 @@ function initApp( options ) {
 
 	// get the options and make them available in the app
 	// the logging device
-	app.logger = options.logger;
-	// Add custom serialisers to the native bunyan logger
-	app.logger._logger.addSerializers( {
-		err: sUtil.errForLog,
-		outgoingReqResult: sUtil.outgoingReqResult,
-		uri: sUtil.uriForLog,
-		cr: sUtil.crForLog
-	} );
+	app.logger = createLogger( 'citoid', options.config.logging );
 
 	// the metrics
 	app.metrics = options.metrics;
@@ -118,7 +112,7 @@ function initApp( options ) {
 			// eslint-disable-next-line security/detect-non-literal-fs-filename
 			app.conf.spec = yaml.load( fs.readFileSync( app.conf.spec ) );
 		} catch ( e ) {
-			app.logger.log( 'warn/spec', `Could not load the spec: ${ e }` );
+			app.logger.log( 'warn', 'Could not load the spec', e );
 			app.conf.spec = {};
 		}
 	}

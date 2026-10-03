@@ -16,7 +16,7 @@ class TestCitoidRunner extends TestRunner {
 			conf: yaml.load( fs.readFileSync( `${ __dirname }/../../config.yaml` ) )
 		};
 		this.originalConfig.conf.num_workers = 0;
-		this.originalConfig.conf.logging = {}; // Dummy logger, suppresses logging during tests
+		this.originalConfig.conf.logging = { silent: true }; // Dummy logger, suppresses logging during tests
 	}
 
 	/**

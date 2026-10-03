@@ -1,23 +1,14 @@
 'use strict';
 
 const assert = require( '../../utils/assert.js' );
-const logStream = require( '../../utils/logStream.js' );
 const Server = require( '../../utils/server.js' );
 const nock = require( 'nock' );
 
 describe( 'Native scraper:', () => {
 
 	const server = new Server();
-	let logs;
 
-	before( () => {
-		logs = logStream();
-		server.originalConfig.conf.logging = {
-			level: 'info',
-			streams: [ { stream: logs } ]
-		};
-		return server.start( { zotero: false } );
-	} );
+	before( () => server.start( { zotero: false } ) );
 
 	after( () => server.stop() );
 
@@ -51,16 +42,11 @@ describe( 'Native scraper:', () => {
 			.get( archivePath )
 			.reply( 200, archiveHtml, { 'Content-Type': 'text/html' } );
 
-		const log = logs.slice();
 		return server.query( 'https://web.archive.org' + archivePath ).then( ( res ) => {
-			log.halt();
 			assert.checkCitation( res, 'Much breast milk bought online is contaminated, analysis shows' );
 			assert.deepEqual( !!res.body[ 0 ].archiveDate, true );
 			assert.deepEqual( !!res.body[ 0 ].archiveUrl, true );
 			assert.deepEqual( res.body[ 0 ].itemType, 'newspaperArticle' );
-			const requestLog = log.get().map( JSON.parse )
-				.find( ( entry ) => entry.msg === 'Full response complete, sending: ' );
-			assert.strictEqual( requestLog.cr.sourceContentType, 'text/html' );
 		} );
 	} );
 

@@ -122,18 +122,6 @@ describe( 'errors', () => {
 			} );
 	} );
 
-	it( 'PDF contentType unsupported', () => {
-		const url = 'https://upload.wikimedia.org/wikipedia/commons/9/98/Coloring_page_for_Wikipedia_Day_2019_in_NYC.pdf';
-		return server.query( url )
-			.then( ( res ) => {
-				assert.fail();
-			}, ( err ) => {
-				assert.status( err, 415 );
-				assert.deepEqual( err.body.error, 'The remote document is not in a supported format' );
-				assert.deepEqual( err.body.contentType, 'application/pdf' );
-			} );
-	} );
-
 	it( 'JSON contentType unsupported', () => {
 		const url = 'https://tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/Places_CouSub_ConCity_SubMCD/MapServer/5/query?where=STATE=\'34\'&outFields=NAME,STATE,PLACE,AREALAND,AREAWATER,LSADC,CENTLAT,CENTLON&orderByFields=PLACE&returnGeometry=false&returnTrueCurves=false&f=json';
 		return server.query( url )

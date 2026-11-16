@@ -6,6 +6,7 @@ const nock = require( 'nock' );
 
 const server = new Server();
 const sourcePdfUrl = 'https://upload.wikimedia.org/wikipedia/commons/9/98/Coloring_page_for_Wikipedia_Day_2019_in_NYC.pdf';
+const domainNameOfSourcePdfUrl = 'wikimedia.org';
 const testDoi = '10.1234/example.pdf';
 const pdfWithEmbeddedDoiUrl = `https://example.com/${ testDoi }`;
 const redirectedPdfUrl = 'https://example.com/redirected.pdf';
@@ -54,13 +55,13 @@ const assertNoSupportErr = ( err ) => {
 	assert.deepEqual( err.body.contentType, 'application/pdf' );
 };
 
-const assertSuccess = ( url = sourcePdfUrl ) => ( res ) => {
+const assertSuccess = ( url = sourcePdfUrl, title = domainNameOfSourcePdfUrl ) => ( res ) => {
 	assert.status( res, 200 );
 	const citation = res.body[ 0 ];
 	assert.strictEqual( citation.itemType, 'webpage' );
 	assert.strictEqual( citation.url, url );
 	assert.strictEqual( citation.websiteTitle, new URL( url ).hostname );
-	assert.strictEqual( citation.title, new URL( url ).hostname );
+	assert.strictEqual( citation.title, title );
 	assert.ok( citation.accessDate );
 	assert.ok( citation.source.includes( 'pdf-mvp' ) );
 };
@@ -87,14 +88,14 @@ describe( 'handles pdf files correctly without zotero', () => {
 		nockPDF( pdfWithEmbeddedDoiUrl );
 		nockFailedDOIResolution();
 		return server.query( pdfWithEmbeddedDoiUrl, 'mediawiki', 'en', { 'pdf-support': true } )
-			.then( assertSuccess( pdfWithEmbeddedDoiUrl ) );
+			.then( assertSuccess( pdfWithEmbeddedDoiUrl, 'example.com' ) );
 	} );
 
 	it( 'keeps the input PDF URL when the DOI resolves to a different PDF', () => {
 		nockPDF( pdfWithEmbeddedDoiUrl );
 		nockPDFDOIResolution();
 		return server.query( pdfWithEmbeddedDoiUrl, 'mediawiki', 'en', { 'pdf-support': true } )
-			.then( assertSuccess( pdfWithEmbeddedDoiUrl ) );
+			.then( assertSuccess( pdfWithEmbeddedDoiUrl, 'example.com' ) );
 	} );
 
 	it( 'keeps the resolved input PDF URL after a failed DOI lookup', () => {
@@ -104,7 +105,7 @@ describe( 'handles pdf files correctly without zotero', () => {
 		nockPDF( redirectedPdfUrl );
 		nockPDFDOIResolution();
 		return server.query( pdfWithEmbeddedDoiUrl, 'mediawiki', 'en', { 'pdf-support': true } )
-			.then( assertSuccess( redirectedPdfUrl ) );
+			.then( assertSuccess( redirectedPdfUrl, 'example.com' ) );
 	} );
 
 } );
@@ -134,7 +135,7 @@ describe( 'handles pdf files correctly with zotero', () => {
 			.post( '/search', testDoi )
 			.reply( 503 );
 		return server.query( pdfWithEmbeddedDoiUrl, 'mediawiki', 'en', { 'pdf-support': true } )
-			.then( assertSuccess( pdfWithEmbeddedDoiUrl ) );
+			.then( assertSuccess( pdfWithEmbeddedDoiUrl, 'example.com' ) );
 	} );
 
 	it( 'keeps the input PDF URL when Zotero fails and the DOI resolves to a different PDF', () => {
@@ -144,7 +145,7 @@ describe( 'handles pdf files correctly with zotero', () => {
 			.post( '/search', testDoi )
 			.reply( 503 );
 		return server.query( pdfWithEmbeddedDoiUrl, 'mediawiki', 'en', { 'pdf-support': true } )
-			.then( assertSuccess( pdfWithEmbeddedDoiUrl ) );
+			.then( assertSuccess( pdfWithEmbeddedDoiUrl, 'example.com' ) );
 	} );
 
 } );

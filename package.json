@@ -34,6 +34,7 @@
 		"service-runner": "6.0.0",
 		"striptags": "3.2.0",
 		"swagger-ui-dist": "5.32.15",
+		"tldts": "7.5.4",
 		"tough-cookie": "6.0.2",
 		"undici": "8.12.3",
 		"uuid": "14.0.2"

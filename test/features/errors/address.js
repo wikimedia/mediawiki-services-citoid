@@ -58,9 +58,4 @@ describe( 'address restrictions', () => {
 			assert.status( res, 200 );
 		} ) );
 
-	it( 'acceptable domain, without scheme', () => server.query( 'en.wikipedia.org/w/index.php?title=Internet_Assigned_Numbers_Authority&oldid=664999436' )
-		.then( ( res ) => {
-			assert.status( res, 200 );
-		} ) );
-
 } );

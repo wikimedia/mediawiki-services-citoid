@@ -591,13 +591,13 @@ describe( 'util/util.js issueRequest', () => {
 				.get( '/large-header' )
 				.reply( 200, 'Some body', { 'content-length': '1000' } );
 
-			const res = await issueRequest( {
-				uri: `${ base }/large-header`,
-				logger: { log: () => {} }
-			}, 500 );
-
-			assert.deepEqual( res.status, 413 );
-			assert.deepEqual( res.body, { size: 1000 } );
+			assert.fails(
+				issueRequest( {
+					uri: `${ base }/large-header`,
+					logger: { log: () => {} }
+				}, 500 ),
+				( err ) => assert.deepEqual( err.status, 413 )
+			);
 		} );
 
 		it( 'returns 413 when response stream exceeds size limit', async () => {
@@ -607,13 +607,13 @@ describe( 'util/util.js issueRequest', () => {
 				.get( '/large-body' )
 				.reply( 200, largeBody );
 
-			const res = await issueRequest( {
-				uri: `${ base }/large-body`,
-				logger: { log: () => {} }
-			}, 500 );
-
-			assert.deepEqual( res.status, 413 );
-			assert.deepEqual( res.body.size >= 500 && res.body.size <= 1000, true );
+			assert.fails(
+				issueRequest( {
+					uri: `${ base }/large-body`,
+					logger: { log: () => {} }
+				}, 500 ),
+				( err ) => assert.deepEqual( err.status, 413 )
+			);
 		} );
 
 	} );

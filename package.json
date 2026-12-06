@@ -14,7 +14,7 @@
 		"coverage": "c8 --reporter=lcov _mocha --exit"
 	},
 	"engines": {
-		"node": "24"
+		"node": "^24.22.3 || ^26.13.1"
 	},
 	"dependencies": {
 		"body-parser": "2.4.0",

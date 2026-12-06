@@ -146,7 +146,7 @@ class TestCitoidRunner extends TestRunner {
 					if ( typeof body === 'string' && body.startsWith( '{' ) ) {
 						try {
 							error.body = JSON.parse( body );
-						} catch ( e ) {
+						} catch {
 							error.body = body;
 						}
 					} else {
